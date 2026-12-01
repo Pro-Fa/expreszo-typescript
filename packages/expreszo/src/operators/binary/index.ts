@@ -44,5 +44,6 @@ export {
   setVar,
   arrayIndexOrProperty,
   coalesce,
-  asOperator
+  asOperator,
+  pipe
 } from './utility';

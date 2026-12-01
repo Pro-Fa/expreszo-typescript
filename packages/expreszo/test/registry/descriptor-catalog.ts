@@ -75,8 +75,10 @@ describe('descriptor catalog parity with legacy Parser records', () => {
     expect(impure).toEqual(['random']);
   });
 
-  it('only assignment is marked impure among operators', () => {
+  it('marks exactly assignment and pipe as impure', () => {
     const impure = BINARY_OPERATORS.filter(op => !op.pure).map(op => op.symbol);
-    expect(impure).toEqual(['=']);
+    // `=` mutates the scope. `|>` invokes a function value on its right-hand
+    // side, so the simplify visitor must not constant-fold it.
+    expect(impure).toEqual(['=', '|>']);
   });
 });

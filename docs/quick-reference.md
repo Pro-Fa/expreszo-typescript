@@ -44,6 +44,19 @@ This is a quick reference card. For detailed documentation, see [Expression Synt
 | `x > 0 ? "yes" : "no"` | depends on x | Ternary (if-then-else) |
 | `x ?? 0` | x or 0 | Coalesce (null/undefined fallback) |
 
+## Piping
+
+| Expression | Result | Description |
+|:-----------|:-------|:------------|
+| `9 \|> sqrt` | 3 | Pass a value to a function |
+| `"abc" \|> toUpper` | "ABC" | Pipe into any function |
+| `[1, 2, 3] \|> filter(x => x > 1)` | [2, 3] | Value becomes the first argument |
+| `[1, 2, 3] \|> filter(x => x > 1) \|> sum` | 5 | Chains evaluate left to right |
+| `(9 \|> sqrt) + 1` | 4 | Parenthesise before combining |
+
+> `|>` is the loosest expression operator. Everything to its left is piped; the right-hand side must
+> be a single function reference or call. To combine a pipeline with anything else, parenthesise it.
+
 ## Math Functions
 
 | Function | Example | Result |

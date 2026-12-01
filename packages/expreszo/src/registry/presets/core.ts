@@ -10,13 +10,14 @@ import type { FunctionDescriptor } from '../function-descriptor.js';
 import { Precedence } from '../operator-descriptor.js';
 import {
   add, sub, mul, div, mod, pow, concat,
-  setVar, arrayIndexOrProperty, coalesce
+  setVar, arrayIndexOrProperty, coalesce, pipe
 } from '../../operators/binary/index.js';
 import { neg, pos } from '../../operators/unary/index.js';
 import { fac, condition } from '../../functions/index.js';
 
 export const CORE_OPERATORS: readonly OperatorDescriptor[] = [
   { symbol: '=',  kind: 'infix',   arity: 2, precedence: Precedence.Assignment, associativity: 'right', optionName: 'assignment',  pure: false, impl: setVar },
+  { symbol: '|>', kind: 'infix',   arity: 2, precedence: Precedence.Pipe,       associativity: 'left',  optionName: 'pipe',        pure: false, impl: pipe },
   { symbol: '+',  kind: 'infix',   arity: 2, precedence: Precedence.AddSub,     associativity: 'left',  optionName: 'add',         pure: true,  impl: add },
   { symbol: '-',  kind: 'infix',   arity: 2, precedence: Precedence.AddSub,     associativity: 'left',  optionName: 'subtract',    pure: true,  impl: sub },
   { symbol: '|',  kind: 'infix',   arity: 2, precedence: Precedence.AddSub,     associativity: 'left',  optionName: 'concatenate', pure: true,  impl: concat },

@@ -111,7 +111,7 @@ parser.evaluate('CASE WHEN score >= 90 THEN "A" WHEN score >= 80 THEN "B" ELSE "
 
 | Category | Features |
 |----------|----------|
-| **Operators** | Arithmetic, comparison, logical, coalesce (`??`), ternary, assignment, member access |
+| **Operators** | Arithmetic, comparison, logical, coalesce (`??`), pipe (`\|>`), ternary, assignment, member access |
 | **Data types** | Numbers, strings, booleans, arrays, objects, `null`, `undefined` |
 | **Functions** | 60+ built-in: math, string, array, object, type-checking, utility |
 | **Custom functions** | Register your own JavaScript functions callable from expressions |

@@ -570,10 +570,21 @@ export class TokenStream {
   }
 
   /**
-   * Try to match pipe operators (| or ||)
+   * Try to match pipe operators (|, || or |>)
+   *
+   * `|>` is matched before `|` because it is the longer form. Returning
+   * `false` leaves the cursor untouched so `isOperator` can report the
+   * character as unknown, mirroring the `??` handling.
    */
   private tryMatchPipeOperator(): boolean {
-    if (this.expression.charAt(this.pos + 1) === '|') {
+    const next = this.expression.charAt(this.pos + 1);
+    if (next === '>') {
+      if (!this.isOperatorEnabled('|>')) {
+        return false;
+      }
+      this.current = this.newToken(TOP, '|>');
+      this.pos++;
+    } else if (next === '|') {
       this.current = this.newToken(TOP, '||');
       this.pos++;
     } else {
@@ -652,7 +663,7 @@ export class TokenStream {
     }
     // Try pipe operators
     else if (c === '|') {
-      this.tryMatchPipeOperator();
+      if (!this.tryMatchPipeOperator()) return false;
     }
     // Try ampersand operator
     else if (c === '&') {

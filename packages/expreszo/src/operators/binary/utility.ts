@@ -96,3 +96,19 @@ export function asOperator(a: any, b: string | undefined): any {
 
   throw new Error(`Cannot convert to unknown type '${b}'. Supported types: 'number', 'int'/'integer', 'boolean'. Example: "3.14" as "number"`);
 }
+
+/**
+ * Descriptor implementation for `|>`.
+ *
+ * The evaluators special-case the operator so the right-hand side's argument
+ * list can be spliced and the call can be routed through the allow-listed call
+ * path. This function is the fallback for callers that dispatch through
+ * `binaryOps` directly (e.g. `simplify`), and therefore only supports a
+ * function-valued right operand.
+ */
+export function pipe(value: any, fn: any): any {
+  if (typeof fn !== 'function') {
+    throw new Error(`The '|>' operator expects a function on the right-hand side, got ${typeof fn}. Example: items |> filter(x => x > 1)`);
+  }
+  return fn(value);
+}

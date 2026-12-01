@@ -17,7 +17,7 @@ import {
   setVar, arrayIndexOrProperty,
   andOperator, orOperator,
   inOperator, notInOperator,
-  coalesce, asOperator
+  coalesce, asOperator, pipe
 } from '../../operators/binary/index.js';
 import {
   pos, abs, acos, sinh, tanh, asin, asinh, acosh, atan, atanh,
@@ -34,6 +34,10 @@ import { fac, condition } from '../../functions/index.js';
  */
 export const BINARY_OPERATORS: readonly OperatorDescriptor[] = [
   { symbol: '=',      kind: 'infix', arity: 2, precedence: Precedence.Assignment, associativity: 'right', optionName: 'assignment',  pure: false, impl: setVar },
+
+  // `|>` is impure: its right-hand side is a function reference, so folding it
+  // would collapse a call into a literal as soon as the target was bound.
+  { symbol: '|>',     kind: 'infix', arity: 2, precedence: Precedence.Pipe,       associativity: 'left',  optionName: 'pipe',        pure: false, impl: pipe },
 
   { symbol: 'or',     kind: 'infix', arity: 2, precedence: Precedence.Or,         associativity: 'left',  optionName: 'logical',     pure: true,  impl: orOperator },
   { symbol: '||',     kind: 'infix', arity: 2, precedence: Precedence.Or,         associativity: 'left',  optionName: 'logical',     pure: true,  impl: orOperator },
