@@ -134,6 +134,22 @@ describe('pipe operator (|>)', () => {
     });
   });
 
+  describe('async', () => {
+    const asyncId = async (v: unknown): Promise<unknown> => v;
+
+    it('evaluates piped async functions on the async path', async () => {
+      const p = new Parser();
+      (p.functions as Record<string, unknown>).asyncId = asyncId;
+
+      // Routes to the async evaluator via the AsyncRequiredError fallback.
+      await expect(p.evaluate('42 |> asyncId') as Promise<unknown>).resolves.toBe(42);
+      // async-analysis sees asyncId(...) and selects the async path up front.
+      await expect(p.evaluate('asyncId(21) |> round') as Promise<unknown>).resolves.toBe(21);
+      // Async in the middle of a chain.
+      await expect(p.evaluate('[1, 2] |> asyncId |> count') as Promise<unknown>).resolves.toBe(2);
+    });
+  });
+
   describe('diagnostics', () => {
     it('requires parentheses when combining a pipeline with a binary operator', () => {
       expect(() => parser.parse('[1, 2, 3] |> count == 3')).toThrow(/Wrap the pipeline in parentheses/);
