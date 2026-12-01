@@ -351,7 +351,7 @@ export class PrattParser {
 
   private parseConditionalExpression(): Node {
     this.enterRecursion();
-    let expr = this.parseOrExpression();
+    let expr = this.parsePipeExpression();
 
     while (this.accept(TOP, '?')) {
       const trueBranch = this.parseConditionalExpression();
@@ -369,6 +369,87 @@ export class PrattParser {
 
     this.depth--;
     return expr;
+  }
+
+  // --- Pipe (|>): value as first argument, Elixir-style ---------------------
+
+  /**
+   * Word-shaped prefix-operator identifiers (`sqrt`, `length`, `not`). Only
+   * these can stand alone as a pipe target; symbolic prefixes (`-`, `+`, `!`)
+   * would be ambiguous and are rejected by falling through to the postfix
+   * parser.
+   */
+  private static readonly BARE_WORD_OP = /^[A-Za-z_]/;
+
+  /**
+   * `value |> fn(a, b)` desugars to `fn(value, a, b)` — the piped value is
+   * inserted as the first argument. `value |> fn` becomes `fn(value)`.
+   *
+   * Precedence sits between `=`/`?:` and `or` (see `Precedence.Pipe`), so
+   * `a + b |> f` pipes the whole sum and `a and b |> f` pipes the whole
+   * conjunction. Left associative: `a |> f |> g` runs left to right.
+   */
+  private parsePipeExpression(): Node {
+    let left = this.parseOrExpression();
+    let piped = false;
+    while (this.accept(TOP, '|>')) {
+      piped = true;
+      const target = this.parsePipeTarget();
+      const sp = spanBetween(left.span.start, target.span.end);
+      // `x |> f` and `x |> obj.f` target the callable directly;
+      // `x |> f(a)` splices the piped value in front of the existing args.
+      left = target.type === 'Call'
+        ? mkCall(target.callee, [left, ...target.args], sp)
+        : mkCall(target, [left], sp);
+    }
+    if (piped) this.rejectDanglingOperatorAfterPipe();
+    return left;
+  }
+
+  /**
+   * `|>` is the loosest expression operator, so a pipeline must be
+   * parenthesised before it is combined with anything else: `(x |> count) > 3`.
+   * Without this guard the dangling operator would surface as a bare
+   * "Expected EOF" pointing at the wrong token.
+   */
+  private rejectDanglingOperatorAfterPipe(): void {
+    const t = this.peek();
+    if (t.type !== TOP) return;
+    const op = String(t.value);
+    if (op in this.parser.binaryOps) {
+      this.error(
+        `Unexpected '${op}' after a '|>' pipeline. Wrap the pipeline in parentheses, e.g. (value |> fn) ${op} other`
+      );
+    }
+  }
+
+  /**
+   * Parse the right-hand side of `|>`: exactly one callable plus its optional
+   * argument list, never a binary expression. That is what keeps
+   * `a + b |> f` equal to `(a + b) |> f` and `x |> f == y` equal to
+   * `(x |> f) == y`.
+   *
+   * Bare prefix-operator identifiers need a special case: `parseFunctionCall`
+   * treats them as a prefix application and demands an operand, but in pipe
+   * position `sqrt` is a function reference. `sqrt(...)` still takes the
+   * normal call path.
+   */
+  private parsePipeTarget(): Node {
+    const t = this.peek();
+    if (
+      t.type === TOP &&
+      this.isPrefixOperator(t) &&
+      PrattParser.BARE_WORD_OP.test(String(t.value))
+    ) {
+      const next = this.peekAt(1);
+      if (!(next.type === TPAREN && next.value === '(')) {
+        const start = t.index;
+        const end = this.peekEnd();
+        this.cursor = this.cursor.advance();
+        return mkIdent(String(t.value), spanBetween(start, end));
+      }
+    }
+    return this.parsePostfixExpression();
   }
 
   // --- or / and (short-circuit, RHS wrapped in Paren) ---------------------

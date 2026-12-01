@@ -24,6 +24,7 @@ import type { OperatorFunction } from '../types/parser.js';
  *   `;` sequence            → 0
  *   `=` assignment          → 10   (right-assoc)
  *   `?:` ternary            → 20   (right-assoc)
+ *   `|>` pipe               → 25
  *   `or` / `||`             → 30
  *   `and` / `&&`            → 40
  *   `== != < <= > >=` etc.  → 50
@@ -40,6 +41,7 @@ export const Precedence = {
   Sequence: 0,
   Assignment: 10,
   Ternary: 20,
+  Pipe: 25,
   Or: 30,
   And: 40,
   Comparison: 50,
