@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { Parser } from '../../index.js';
+import { PrattParser } from '../../src/parsing/pratt.js';
+import type { Node, Binary, Call } from '../../src/ast/nodes.js';
 
 /**
  * `|>` pipes a value into a callable, Elixir-style:
@@ -92,6 +94,43 @@ describe('pipe operator (|>)', () => {
 
     it('binds tighter than the ternary operator', () => {
       expect(parser.evaluate('true ? 9 |> sqrt : 0')).toBe(3);
+    });
+  });
+
+  describe('AST', () => {
+    const root = (src: string): Node => PrattParser.parse(parser, src);
+
+    it('parses to Binary("|>") and keeps the target intact', () => {
+      const n = root('a |> f(b)') as Binary;
+      expect(n.type).toBe('Binary');
+      expect(n.op).toBe('|>');
+      expect(n.left.type).toBe('Ident');
+      expect(n.right.type).toBe('Call');
+      expect((n.right as Call).args).toHaveLength(1);
+    });
+
+    it('nests left-associatively', () => {
+      const n = root('a |> f |> g') as Binary;
+      expect(n.op).toBe('|>');
+      expect(n.left.type).toBe('Binary');
+      expect((n.left as Binary).op).toBe('|>');
+      expect(n.right.type).toBe('Ident');
+    });
+
+    it('gathers the whole left-hand expression', () => {
+      const n = root('a + b |> f') as Binary;
+      expect(n.op).toBe('|>');
+      expect((n.left as Binary).op).toBe('+');
+    });
+
+    it('round-trips through toString', () => {
+      expect(parser.parse('a |> f').toString()).toContain('a |> f');
+      const src = '[1, 2, 3] |> filter(x => x > 1) |> sum';
+      expect(parser.evaluate(parser.parse(src).toString())).toBe(5);
+    });
+
+    it('is not constant-folded by simplify', () => {
+      expect(parser.parse('2 |> sqrt').simplify().toString()).toContain('|>');
     });
   });
 

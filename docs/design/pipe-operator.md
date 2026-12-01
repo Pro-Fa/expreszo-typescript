@@ -232,7 +232,7 @@ total = 0 |> toNumber      // the assignment happens once
 | 8 | `packages/expreszo/src/eval/sync-evaluator.ts` | `|>` branch in `evalBinary` |
 | 9 | `packages/expreszo/src/eval/async-evaluator.ts` | same branch in its `evalBinary` |
 | 10 | `packages/expreszo/src/ast/visitors/simplify.ts` | do not constant-fold `|>` |
-| 11 | `packages/expreszo/src/ast/visitors/async-analysis.ts` | treat a `|>` RHS call as a call (avoids a retry) |
+| 11 | `packages/expreszo/src/ast/visitors/async-analysis.ts` | **no change needed** — the RHS of `x \|> f(a)` is already a `Call` node, so async detection works unchanged |
 | 12 | `packages/expreszo/src/language-service/*` | completion + hover + semantic-token entry |
 | 13 | `docs/syntax.md`, `docs/quick-reference.md`, `README.md` | document the operator |
 
@@ -329,7 +329,7 @@ if (node.op !== '|>' && isConstLiteral(left) && isConstLiteral(right)) { … }
 | `simplify()` | Structure preserved; pipe subtrees are not folded (see above). LHS/RHS children still simplify. |
 | `substitute()` | Works — it is a plain `Binary` with two child nodes. |
 | `symbols()` / `variables()` | Works — `get-symbols.ts` walks `left` then `right` for `Binary`. The RHS function name appears as a symbol, which is correct. |
-| Async | `x \|> asyncFn(...)` raises `AsyncRequiredError` in the sync evaluator and is retried on the async path. `async-analysis.ts` is refined to detect it statically so the retry usually never happens. |
+| Async | `x \|> asyncFn(...)` raises `AsyncRequiredError` in the sync evaluator and is retried on the async path. No `async-analysis` change is needed: the RHS is already a `Call` node, so the static pass detects it. |
 | `case`/`when` | Works — `when` subjects are parsed as conditional expressions, which include pipes. |
 | `in` comparisons | `x |> f in list` is a parse error; write `(x |> f) in list`. |
 | Plugins | `|>` is a normal `binaryOps` entry, so `use({ operators: [{ symbol: '|>' }] }, { override: true })` can replace it. |
@@ -504,7 +504,8 @@ Six commits, each independently reviewable and green.
 2. **Flip to a real `Binary("|>")` node + evaluator branches.** The only commit that changes
    runtime behaviour; ~20 lines across two files.
 3. **Descriptor, preset, `parser.ts` wiring.** `binaryOps['|>']`, `optionNameMap`, `CORE_OPERATORS`.
-4. **Visitor hardening.** `simplify` fold guard, `async-analysis` refinement.
+4. **Visitor hardening.** `simplify` fold guard. (`async-analysis` needs no change — the RHS is
+   already a `Call` node.)
 5. **Docs.** `syntax.md`, `quick-reference.md`, root `README.md`, language-service metadata.
 6. **`expreszo-dotnet` port**, in the same order.
 

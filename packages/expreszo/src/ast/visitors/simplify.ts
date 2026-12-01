@@ -142,7 +142,9 @@ function simplifyNode(node: Node, ops: SimplifyOps): Node {
     case 'Binary': {
       const left = simplifyNode(node.left, ops);
       const right = simplifyNode(node.right, ops);
-      if (isConstLiteral(left) && isConstLiteral(right)) {
+      // `|>` is declared impure: folding it would collapse a function call
+      // into a literal as soon as the target happened to be bound.
+      if (node.op !== '|>' && isConstLiteral(left) && isConstLiteral(right)) {
         const f = ops.binaryOps[node.op];
         if (f) {
           return wrapLiteral(f(literalValue(left), literalValue(right)));

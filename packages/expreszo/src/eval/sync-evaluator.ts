@@ -27,6 +27,7 @@ import type {
   Case,
   Sequence
 } from '../ast/nodes.js';
+import { mkCall, mkRaw } from '../ast/nodes.js';
 import type { Expression } from '../core/expression.js';
 import type {
   Value,
@@ -242,6 +243,20 @@ function evalBinary(
     const fn = expr.binaryOps['='];
     const rightValue = evalNode(node.right, expr, values, resolver);
     return (fn as unknown as (a: string, b: Value, c: Values) => Value)(name, rightValue, values);
+  }
+
+  if (op === '|>') {
+    // `value |> fn(a, b)` evaluates as `fn(value, a, b)`: the piped value is
+    // inserted as the first argument. Rather than invoking the target
+    // directly, build a synthetic Call and hand it to evalCall so the pipe
+    // inherits the function allow-list, async upgrade and recursion limits.
+    // The left value is wrapped as a RawLit because it must run exactly once.
+    const leftValue = evalNode(node.left, expr, values, resolver);
+    const arg: Node = mkRaw(leftValue, node.left.span);
+    const call: Call = node.right.type === 'Call'
+      ? mkCall(node.right.callee, [arg, ...node.right.args], node.span)
+      : mkCall(node.right, [arg], node.span);
+    return evalCall(call, expr, values, resolver);
   }
 
   const fn = expr.binaryOps[op];

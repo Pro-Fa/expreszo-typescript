@@ -396,11 +396,7 @@ export class PrattParser {
       piped = true;
       const target = this.parsePipeTarget();
       const sp = spanBetween(left.span.start, target.span.end);
-      // `x |> f` and `x |> obj.f` target the callable directly;
-      // `x |> f(a)` splices the piped value in front of the existing args.
-      left = target.type === 'Call'
-        ? mkCall(target.callee, [left, ...target.args], sp)
-        : mkCall(target, [left], sp);
+      left = mkBinary('|>', left, target, sp);
     }
     if (piped) this.rejectDanglingOperatorAfterPipe();
     return left;

@@ -23,6 +23,7 @@ import type {
   Case,
   Sequence
 } from '../ast/nodes.js';
+import { mkCall, mkRaw } from '../ast/nodes.js';
 import type { Expression } from '../core/expression.js';
 import type {
   Value,
@@ -238,6 +239,18 @@ async function evalBinary(
     const fn = expr.binaryOps['='];
     const rightValue = await evalNode(node.right, expr, values, resolver);
     return (fn as unknown as (a: string, b: Value, c: Values) => Value)(name, rightValue, values);
+  }
+
+  if (op === '|>') {
+    // Reuse the call machinery (allow-list, async, recursion limits) instead
+    // of invoking the target directly; the left value is frozen as a RawLit so
+    // it evaluates exactly once.
+    const leftValue = await evalNode(node.left, expr, values, resolver);
+    const arg: Node = mkRaw(leftValue, node.left.span);
+    const call: Call = node.right.type === 'Call'
+      ? mkCall(node.right.callee, [arg, ...node.right.args], node.span)
+      : mkCall(node.right, [arg], node.span);
+    return evalCall(call, expr, values, resolver);
   }
 
   const fn = expr.binaryOps[op];
