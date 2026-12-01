@@ -36,7 +36,8 @@ import {
   inOperator,
   notInOperator,
   coalesce,
-  asOperator
+  asOperator,
+  pipe
 } from '../operators/binary/index.js';
 import {
   pos,
@@ -186,7 +187,8 @@ export class Parser {
       or: orOperator,
       '||': orOperator,
       '??': coalesce,
-      'as': asOperator
+      'as': asOperator,
+      '|>': pipe
     };
 
     this.ternaryOps = {
@@ -600,7 +602,8 @@ export class Parser {
     '()=': 'fndef',
     '=>': 'fndef',
     '??': 'coalesce',
-    'as': 'conversion'
+    'as': 'conversion',
+    '|>': 'pipe'
   } as const;
 
   private static getOptionName(op: string): string {
