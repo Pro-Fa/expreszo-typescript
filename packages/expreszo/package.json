@@ -128,7 +128,7 @@
     "eslint-plugin-n": "^17.0.0",
     "eslint-plugin-promise": "^7.0.0",
     "rimraf": "^5.0.10",
-    "terser": "^5.44.1",
+    "terser": "^5.51.3",
     "tinybench": "^5.0.1",
     "ts-node": "^10.9.2",
     "tslib": "^2.8.1",

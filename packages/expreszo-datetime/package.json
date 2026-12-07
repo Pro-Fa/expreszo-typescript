@@ -51,7 +51,7 @@
     "@types/node": "^24.5.2",
     "cross-env": "^7.0.3",
     "rimraf": "^5.0.10",
-    "terser": "^5.44.1",
+    "terser": "^5.51.3",
     "typescript": "^5.9.2",
     "vite": "^6.4.3",
     "vite-plugin-dts": "^4.3.0",
